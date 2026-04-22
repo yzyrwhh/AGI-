@@ -1,0 +1,90 @@
+version: '3.3'
+
+services:
+  mongo:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/mongo:5.0.18
+    container_name: mongo
+    restart: always
+    ports:
+      - "27017:27017"
+    networks:
+      - fastgpt
+    volumes:
+      - ./fastgpt/mongo/data:/data/db
+    command: mongod --replSet rs0 --bind_ip_all
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: postgres
+    restart: always
+    networks:
+      - fastgpt
+    volumes:
+      - ./fastgpt/pg/data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_USER: fastgpt
+      POSTGRES_PASSWORD: fastgpt
+      POSTGRES_DB: fastgpt
+    ports:
+      - "15432:5432"
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    networks:
+      - fastgpt
+    volumes:
+      - ./fastgpt/redis/data:/data
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    restart: always
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    networks:
+      - fastgpt
+    volumes:
+      - ./fastgpt/minio/data:/data
+    environment:
+      - MINIO_ROOT_USER=minioadmin
+      - MINIO_ROOT_PASSWORD=minioadmin
+    command: server /data --console-address ":9001"
+  fastgpt:
+    image: registry.cn-hangzhou.aliyuncs.com/fastgpt/fastgpt:latest
+    container_name: fastgpt
+    restart: always
+    ports:
+      - "3000:3000"
+    networks:
+      - fastgpt
+    environment:
+      - NODE_ENV=production
+      - TOKEN_KEY=fastgpt
+      - ROOT_KEY=fastgpt
+      - ALLOW_PRIVATE_NETWORK=true
+      - DEFAULT_ROOT_PSW=whn20503
+      - OPENAI_BASE_URL=https://api.deepseek.com/v1
+      - OPENAI_API_KEY=sk-046b60be94dc4be79434f9a5cd4f3128
+      - MONGODB_URI=mongodb://mongo:27017/fastgpt
+      - PG_URL=postgresql://fastgpt:fastgpt@postgres:5432/fastgpt
+      - REDIS_URL=redis://redis:6379
+      - STORAGE_VENDOR=minio
+      - STORAGE_S3_ENDPOINT=http://minio:9000
+      - STORAGE_ACCESS_KEY_ID=minioadmin
+      - STORAGE_SECRET_ACCESS_KEY=minioadmin
+      - STORAGE_S3_FORCE_PATH_STYLE=true
+      - STORAGE_REGION=us-east-1
+      - STORAGE_PUBLIC_BUCKET=fastgpt-public
+      - STORAGE_PRIVATE_BUCKET=fastgpt-private
+    volumes:
+      - ./config.json:/app/data/config.json
+    depends_on:
+      - mongo
+      - postgres
+      - redis
+      - minio
+networks:
+  fastgpt:
+    driver: bridge

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生成绩数据库智能查询系统</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 900px;
+            width: 100%;
+            padding: 30px;
+        }
+        h1 { color: #333; text-align: center; margin-bottom: 10px; font-size: 28px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 20px; }
+        .preset-questions {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .preset-questions h3 { color: #333; margin-bottom: 10px; font-size: 15px; }
+        .question-btn {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 4px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.3s;
+        }
+        .question-btn:hover { background: #5a67d8; transform: translateY(-2px); }
+        .chat-area {
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            height: 350px;
+            overflow-y: auto;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #fafbfc;
+        }
+        .message {
+            margin-bottom: 12px;
+            padding: 10px 14px;
+            border-radius: 14px;
+            max-width: 80%;
+            line-height: 1.5;
+            font-size: 14px;
+        }
+        .user-message {
+            background: #667eea;
+            color: white;
+            margin-left: auto;
+            border-bottom-right-radius: 4px;
+        }
+        .ai-message {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 4px;
+        }
+        .input-area { display: flex; gap: 10px; }
+        #questionInput {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e9ecef;
+            border-radius: 20px;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        #questionInput:focus { border-color: #667eea; }
+        #sendBtn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        #sendBtn:hover { background: #5a67d8; }
+        #sendBtn:disabled { background: #ccc; cursor: not-allowed; }
+        .sql-box {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-family: 'Consolas', monospace;
+            font-size: 12px;
+            margin-top: 8px;
+            overflow-x: auto;
+        }
+        .sql-box .keyword { color: #66d9ef; }
+        .sql-box .table { color: #a6e22e; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 学生成绩数据库智能查询系统</h1>
+        <p class="subtitle">用自然语言查询数据库</p>
+        
+        <div class="preset-questions">
+            <h3>📋 预设测试问题（点击即可测试）：</h3>
+            <button class="question-btn" onclick="askQuestion('找出体育成绩最高的人')">1. 体育最高</button>
+            <button class="question-btn" onclick="askQuestion('找出总分超过350分的人')">2. 总分>350</button>
+            <button class="question-btn" onclick="askQuestion('增加10%的分数在B同学的语文成绩上')">3. B同学语文+10%</button>
+            <button class="question-btn" onclick="askQuestion('找出英语成绩相同的人')">4. 英语相同</button>
+            <button class="question-btn" onclick="askQuestion('找出数学成绩最高的同学')">5. 数学最高（举一反三）</button>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="message ai-message">你好！我是数据库查询助手。请输入你的问题，或点击上方预设问题进行测试。</div>
+        </div>
+
+        <div class="input-area">
+            <input type="text" id="questionInput" placeholder="请输入你的问题..." onkeypress="handleKeyPress(event)">
+            <button id="sendBtn" onclick="sendQuestion()">发送</button>
+        </div>
+    </div>
+
+    <script>
+        function addMessage(text, isUser, sql = null) {
+            const chatArea = document.getElementById('chatArea');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message ' + (isUser ? 'user-message' : 'ai-message');
+            messageDiv.textContent = text;
+            chatArea.appendChild(messageDiv);
+            
+            if (sql && !isUser) {
+                const sqlDiv = document.createElement('div');
+                sqlDiv.className = 'sql-box';
+                sqlDiv.innerHTML = highlightSQL(sql);
+                chatArea.appendChild(sqlDiv);
+            }
+            
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+        
+        function highlightSQL(sql) {
+            return sql
+                .replace(/SELECT|FROM|WHERE|ORDER BY|GROUP BY|HAVING|LIMIT|AND|OR/gi, match => `<span class="keyword">${match}</span>`)
+                .replace(/STUDENT_SCORE/gi, match => `<span class="table">${match}</span>`);
+        }
+        
+        function askQuestion(question) {
+            document.getElementById('questionInput').value = question;
+            sendQuestion();
+        }
+        
+        async function sendQuestion() {
+            const input = document.getElementById('questionInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const question = input.value.trim();
+            
+            if (!question) return;
+            
+            addMessage(question, true);
+            input.value = '';
+            sendBtn.disabled = true;
+            sendBtn.textContent = '思考中...';
+            
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: question })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    addMessage('出错了：' + data.error, false);
+                } else {
+                    addMessage(data.answer, false, data.sql);
+                }
+            } catch (error) {
+                addMessage('网络错误：' + error.message, false);
+            }
+            
+            sendBtn.disabled = false;
+            sendBtn.textContent = '发送';
+        }
+        
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendQuestion();
+            }
+        }
+    </script>
+</body>
+</html>

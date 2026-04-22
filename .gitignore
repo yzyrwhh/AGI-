@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyc
+*.pyo
+
+# FastGPT
+fastgpt/mongo/
+fastgpt/pg/
+fastgpt/redis/
+fastgpt/minio/
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
+.env.local

@@ -1,0 +1,19 @@
+{
+  "feConfigs": {
+    "lafEnv": "",
+    "show_git": true,
+    "docUrl": "https://doc.fastgpt.cn/",
+    "key": "123",
+    "systemTitle": "FastGPT",
+    "isPlus": false,
+    "sso": {
+      "buttonText": "",
+      "autoRedirect": false
+    }
+  },
+  "SystemParams": {
+    "limit": {
+      "exportLimitMinutes": 60
+    }
+  }
+}
